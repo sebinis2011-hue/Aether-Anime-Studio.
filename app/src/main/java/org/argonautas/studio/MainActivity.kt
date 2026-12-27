@@ -46,7 +46,7 @@ class MainActivity : ComponentActivity() {
 }
 
 private data class DrawPoint(val x: Float, val y: Float)
-private data class DrawStroke(val points: List<DrawPoint>, val color: Long = 0xFFFFFFFF, val width: Float = 5f)
+private data class DrawStroke(val points: List<DrawPoint>, val color: Int = 0xFFFFFFFF.toInt(), val width: Float = 5f)
 private data class AnimationFrame(val strokes: List<DrawStroke> = emptyList())
 private data class LocalProject(val id: String, val name: String, val updated: Long, val frames: List<AnimationFrame>)
 
@@ -74,7 +74,7 @@ private class ProjectStore(private val root: File) {
             frame.strokes.forEach { stroke ->
                 val points = JSONArray()
                 stroke.points.forEach { p -> points.put(JSONObject().put("x", p.x).put("y", p.y)) }
-                strokes.put(JSONObject().put("points", points).put("color", stroke.color.toString())
+                strokes.put(JSONObject().put("points", points).put("color", stroke.color)
                     .put("width", stroke.width))
             }
             frames.put(JSONObject().put("strokes", strokes))
@@ -106,7 +106,7 @@ private class ProjectStore(private val root: File) {
                     val p = pointsJson.getJSONObject(k)
                     DrawPoint(p.optDouble("x").toFloat(), p.optDouble("y").toFloat())
                 }
-                DrawStroke(points, s.optString("color", "4294967295").toLong(), s.optDouble("width", 5.0).toFloat())
+                DrawStroke(points, s.optInt("color", -1), s.optDouble("width", 5.0).toFloat())
             }
             AnimationFrame(strokes)
         }.ifEmpty { listOf(AnimationFrame()) }
@@ -215,7 +215,7 @@ private fun EditorScreen(
                     onDrag = { change, _ -> draftPoints = draftPoints + DrawPoint(change.position.x, change.position.y) },
                     onDragEnd = {
                         if (draftPoints.isNotEmpty()) {
-                            val stroke = DrawStroke(draftPoints, if (eraser) 0xFF101827 else 0xFFFFFFFF,
+                            val stroke = DrawStroke(draftPoints, if (eraser) 0xFF101827.toInt() else 0xFFFFFFFF.toInt(),
                                 if (eraser) 22f else 5f)
                             val updatedFrames = project.frames.toMutableList()
                             updatedFrames[frameIndex] = frame.copy(strokes = frame.strokes + stroke)
@@ -232,7 +232,7 @@ private fun EditorScreen(
                 }
                 frame.strokes.forEach { drawStroke(it, 1f) }
                 if (draftPoints.isNotEmpty()) drawStroke(DrawStroke(draftPoints,
-                    if (eraser) 0xFF101827 else 0xFFFFFFFF, if (eraser) 22f else 5f), 1f)
+                    if (eraser) 0xFF101827.toInt() else 0xFFFFFFFF.toInt(), if (eraser) 22f else 5f), 1f)
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
