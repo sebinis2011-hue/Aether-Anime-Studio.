@@ -184,6 +184,14 @@ private fun EditorScreen(
     var renameText by remember { mutableStateOf(project.name) }
     val frame = project.frames.getOrElse(frameIndex) { AnimationFrame() }
 
+    // El gesto de dibujo vive en un pointerInput que solo se reinicia al
+    // cambiar de proyecto. Sin estas referencias actualizadas, el cierre
+    // capturaba el `project` del primer fotograma y cada trazo nuevo
+    // sobrescribia los anteriores.
+    val latestProject by rememberUpdatedState(project)
+    val latestFrameIndex by rememberUpdatedState(frameIndex)
+    val latestEraser by rememberUpdatedState(eraser)
+
     fun commit(updated: LocalProject) {
         project = updated.copy(updated = System.currentTimeMillis())
         onSave(project)
@@ -209,17 +217,20 @@ private fun EditorScreen(
         Box(Modifier.weight(1f).fillMaxWidth().padding(vertical = 8.dp)
             .background(Color(0xFF080C16), RoundedCornerShape(12.dp))
             .border(1.dp, Color(0xFF293754), RoundedCornerShape(12.dp))) {
-            Canvas(Modifier.fillMaxSize().padding(8.dp).pointerInput(frameIndex, eraser, project.id) {
+            Canvas(Modifier.fillMaxSize().padding(8.dp).pointerInput(project.id) {
                 detectDragGestures(
                     onDragStart = { start -> draftPoints = listOf(DrawPoint(start.x, start.y)) },
                     onDrag = { change, _ -> draftPoints = draftPoints + DrawPoint(change.position.x, change.position.y) },
                     onDragEnd = {
                         if (draftPoints.isNotEmpty()) {
-                            val stroke = DrawStroke(draftPoints, if (eraser) 0xFF101827.toInt() else 0xFFFFFFFF.toInt(),
-                                if (eraser) 22f else 5f)
-                            val updatedFrames = project.frames.toMutableList()
-                            updatedFrames[frameIndex] = frame.copy(strokes = frame.strokes + stroke)
-                            commit(project.copy(frames = updatedFrames))
+                            val current = latestProject
+                            val index = latestFrameIndex
+                            val currentFrame = current.frames.getOrElse(index) { AnimationFrame() }
+                            val stroke = DrawStroke(draftPoints, if (latestEraser) 0xFF101827.toInt() else 0xFFFFFFFF.toInt(),
+                                if (latestEraser) 22f else 5f)
+                            val updatedFrames = current.frames.toMutableList()
+                            updatedFrames[index] = currentFrame.copy(strokes = currentFrame.strokes + stroke)
+                            commit(current.copy(frames = updatedFrames))
                         }
                         draftPoints = emptyList()
                     },
